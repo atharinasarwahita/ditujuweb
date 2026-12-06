@@ -1,0 +1,157 @@
+/* ===== diTuju Dashboard: tema sama dengan Home (pastel ceria, sudut organik, hover memantul) ===== */
+.dash{--red:#C5192C;--red-d:#A41224;--cream:#FFFAEF;--paper:#fff;--ink:#2B2535;--muted:#6E6577;--kraft:#F1E8D6;--butter:#FFD95A;--sky:#BFE0FF;--lav:#DCCFFF;--mint:#BFEFD6;--peach:#FFD3B8;--pink:#FFC9DA;--crit:#D92D20;--ok:#17A862;--shadow:0 8px 22px rgba(197,25,44,.10);--shadow-lg:0 14px 30px rgba(197,25,44,.18);--bounce:cubic-bezier(.3,1.5,.5,1);
+  box-sizing:border-box;min-height:100vh;color-scheme:light;color:var(--ink);font:400 15px/1.6 'Plus Jakarta Sans',system-ui,sans-serif;font-synthesis:none;overflow-x:hidden;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  background:
+    radial-gradient(520px 380px at 6% 18%,rgba(191,224,255,.55),transparent 70%),
+    radial-gradient(520px 420px at 96% 36%,rgba(255,201,218,.55),transparent 70%),
+    radial-gradient(560px 420px at 10% 78%,rgba(255,217,90,.38),transparent 70%),
+    radial-gradient(480px 360px at 92% 88%,rgba(191,239,214,.5),transparent 70%),
+    var(--cream)}
+.dash *{box-sizing:border-box}
+.dash h1,.dash h2,.dash h3{font-family:'Space Grotesk','Plus Jakarta Sans',system-ui,sans-serif;font-weight:700;margin:0;line-height:1.12;letter-spacing:-.025em}
+.dash :focus-visible{outline:3px solid rgba(142,108,240,.5);outline-offset:3px}
+
+/* ===== Header ===== */
+.dash .dh{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 2px 14px rgba(120,70,90,.08);padding:10px 20px}
+.dash .dh::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--butter),var(--peach),var(--pink),var(--lav),var(--sky))}
+.dash .dh img{height:44px;width:44px;object-fit:contain}
+.dash .dh h1{font-size:21px;color:var(--ink)}
+.dash .dh p{margin:0;font-size:12.5px;color:var(--muted)}
+.dash .dh nav{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.dash .dh nav a,.dash .dh nav button{font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;padding:9px 16px;border-radius:99px;background:var(--butter);color:var(--ink);border:0;cursor:pointer;text-decoration:none;transition:background-color .18s ease,transform .25s var(--bounce)}
+.dash .dh nav a:hover,.dash .dh nav button:hover{background:var(--sky);transform:translateY(-2px)}
+.dash .dh nav button:last-child{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(197,25,44,.26)}
+.dash .dh nav button:last-child:hover{background:var(--red-d)}
+.dash main{max-width:1100px;margin:0 auto;padding:26px 20px 80px}
+
+/* ===== Tab ===== */
+.dash .tabs{display:flex;gap:8px;overflow-x:auto;padding:6px 6px 12px;margin:0 -6px 12px}
+.dash .tab{flex:none;white-space:nowrap;border:0;cursor:pointer;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;padding:10px 18px;border-radius:99px;background:var(--paper);color:var(--ink);box-shadow:0 2px 8px rgba(120,70,90,.1);transition:transform .22s var(--bounce),background-color .16s ease}
+.dash .tab:nth-child(odd){transform:rotate(-.8deg)}.dash .tab:nth-child(even){transform:rotate(.8deg)}
+.dash .tab:hover{transform:rotate(0) translateY(-2px);background:var(--butter)}
+.dash .tab[aria-selected=true]{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(197,25,44,.26);transform:rotate(0)}
+.dash .count{display:inline-block;min-width:20px;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--butter);color:var(--ink);font-size:12px;font-weight:700;text-align:center}
+
+/* ===== Statistik ===== */
+.dash .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.dash .stat{border-radius:28px 20px 28px 22px;padding:18px 20px;background:linear-gradient(135deg,#fff,#FFF1BF);box-shadow:var(--shadow);transition:transform .25s var(--bounce),box-shadow .2s ease}
+.dash .stat:nth-child(2){background:linear-gradient(135deg,#fff,#D4EAFF)}
+.dash .stat:nth-child(3){background:linear-gradient(135deg,#fff,#E6DCFF)}
+.dash .stat:nth-child(4){background:linear-gradient(135deg,#fff,#D9F5E6)}
+.dash .stat:nth-child(odd){transform:rotate(-.6deg)}.dash .stat:nth-child(even){transform:rotate(.6deg)}
+.dash .stat:hover{transform:rotate(0) translateY(-4px);box-shadow:var(--shadow-lg)}
+.dash .stat b{display:block;font:700 34px 'Space Grotesk','Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.03em;line-height:1.1}
+.dash .stat span{font-size:13px;font-weight:600;color:var(--muted)}
+.dash .stat.crit{background:linear-gradient(135deg,#fff,#FFDCD8)}
+.dash .stat.crit b{color:var(--crit)}
+
+/* ===== Kartu & baris ===== */
+.dash .card{background:var(--paper);border-radius:30px 24px 32px 26px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.dash .card h2{font-size:22px;margin-bottom:12px}
+.dash .card h2::after{content:"";display:block;width:44px;height:5px;border-radius:9px;margin-top:8px;background:linear-gradient(90deg,var(--red),var(--orange,#FF9F5A),var(--butter))}
+.dash .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:13px 0;border-top:1.5px dashed var(--kraft)}
+.dash .row:first-of-type{border-top:0}
+.dash .row .grow{flex:1;min-width:180px}.dash .row .grow b{display:block}
+.dash .muted{color:var(--muted);font-size:13px}
+.dash .thumb{width:56px;height:56px;border-radius:18px;background:var(--lav);object-fit:cover;flex:none;box-shadow:0 3px 8px rgba(120,70,90,.12)}
+
+/* ===== Alert ===== */
+.dash .alert{border-radius:22px 18px 24px 18px;padding:14px 18px;margin-bottom:16px;font-weight:600;background:#FFF4CC;box-shadow:inset 0 0 0 2px var(--butter)}
+.dash .alert.crit{background:#FFE9E6;box-shadow:inset 0 0 0 2px #F3A29A;color:#7A1410}
+.dash .alert.ok{background:#DDF6E8;box-shadow:inset 0 0 0 2px #8ADBB0;color:#0F5E36}
+
+/* ===== Badge ===== */
+.dash .bdg{display:inline-block;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}
+.dash .bdg.y{background:var(--butter);color:#5A4A12}
+.dash .bdg.g{background:var(--mint);color:#0F5E36}
+.dash .bdg.r{background:var(--pink);color:#9A1C14}
+
+/* ===== Tombol ===== */
+.dash .b{font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;border:0;cursor:pointer;border-radius:99px;padding:9px 17px;background:var(--ink);color:#fff;white-space:nowrap;box-shadow:0 4px 10px rgba(43,37,53,.16);transition:background-color .18s ease,transform .25s var(--bounce),box-shadow .18s ease}
+.dash .b:hover{transform:translateY(-2px);box-shadow:0 8px 16px rgba(43,37,53,.2)}
+.dash .b.red{background:var(--red);box-shadow:0 4px 12px rgba(197,25,44,.26)}.dash .b.red:hover{background:var(--red-d)}
+.dash .b.ok{background:var(--ok);box-shadow:0 4px 12px rgba(23,168,98,.26)}.dash .b.ok:hover{background:#129053}
+.dash .b.o{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #E4DAEF}.dash .b.o:hover{background:var(--butter);box-shadow:inset 0 0 0 2px var(--butter)}
+.dash .b:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ===== Form ===== */
+.dash .in{width:100%;border:2px solid #EFE3F3;border-radius:18px;padding:10px 14px;font:inherit;background:#FFFBF4;color:var(--ink);outline:none;transition:border-color .16s ease,box-shadow .16s ease,background-color .16s ease}
+.dash .in:focus{border-color:var(--red);background:#fff;box-shadow:0 0 0 4px rgba(197,25,44,.12)}
+.dash .in.sm{width:78px;padding:7px 10px}
+.dash label.f{display:block;font-weight:700;font-size:13px;margin-bottom:12px}
+.dash label.f .in{margin-top:5px;font-weight:400}
+.dash .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.dash .in.bad{border-color:var(--crit);background:#FFF5F3}
+.dash .ferr{display:block;color:var(--crit);font-size:12.5px;font-weight:600;margin-top:4px}
+.dash .f .ferr{font-weight:600}
+.dash .low{color:var(--crit);font-weight:700}
+.dash .stk.low{background:#FFE3DF;border-radius:99px;padding:2px 10px}
+
+/* ===== Modal ===== */
+.dash .mb{position:fixed;inset:0;z-index:50;background:rgba(70,40,80,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
+.dash .md{background:#FFFCF6;border-radius:36px 28px 38px 26px;padding:24px;width:100%;max-width:480px;max-height:92vh;overflow:auto;box-shadow:0 22px 56px rgba(70,40,80,.32)}
+.dash .md header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.dash .md header h2,.dash .md header h3{font-size:20px}
+.dash .md header button{width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(70,40,80,.16);border:0;cursor:pointer;font-weight:700;transition:background-color .16s ease}
+.dash .md header button:hover{background:var(--butter)}
+.dash .links a{margin-right:12px;color:var(--red);font-weight:700}
+.dash .pimg{display:inline-block;width:64px;height:64px;object-fit:cover;border-radius:18px;margin:0 8px 8px 0}
+
+/* ===== Unggah banyak foto produk ===== */
+.dash div.f{font-weight:700;font-size:13px;margin-bottom:12px}
+.dash .photo-add{display:block;margin-top:6px;text-align:center;border:2px dashed #9CC6F2;border-radius:22px;padding:14px;font-weight:700;color:var(--red);cursor:pointer;background:#EAF4FF;transition:background-color .16s ease}
+.dash .photo-add:hover{background:#D6EAFF}
+.dash .photo-add input{display:none}.dash .photo-add.off{opacity:.5;cursor:not-allowed}
+.dash .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:10px 0 6px}
+.dash .photo-item{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:1;background:var(--lav)}
+.dash .photo-item img{width:100%;height:100%;object-fit:cover;display:block}
+.dash .photo-item .cover{position:absolute;left:6px;bottom:6px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--ok);color:#fff}
+.dash .photo-item .mk{position:absolute;left:6px;right:6px;bottom:6px;border:0;border-radius:99px;font-size:10.5px;font-weight:700;padding:4px;background:rgba(255,255,255,.94);color:var(--ink);cursor:pointer}
+.dash .photo-item .mk:hover{background:var(--butter)}
+.dash .photo-item .rm{position:absolute;top:5px;right:5px;width:24px;height:24px;border:0;border-radius:50%;background:#fff;color:var(--red);font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+
+/* ===== Modal v2: bersih, modern, tanpa scrollbar kuno ===== */
+/* cegah wrapper di dalam modal ikut aturan .dash (tinggi 100vh + gradasi latar) */
+.dash .mb .dash,.mb .dash,.mb.dash,.md.dash{min-height:0!important;padding:0!important;overflow:visible!important;background:none}
+.mb.dash{background:rgba(70,40,80,.38)}
+.dash .mb{animation:dtfade .18s ease-out;align-items:center}
+.dash .md,.md.dash{position:relative;border-radius:34px;padding:26px 26px 24px;max-width:480px;max-height:90vh;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+  background:linear-gradient(90deg,var(--butter),var(--peach),var(--pink),var(--lav),var(--sky)) top/100% 7px no-repeat,#FFFCF6;
+  box-shadow:0 24px 60px rgba(70,40,80,.34);animation:dtpop .26s cubic-bezier(.3,1.5,.5,1);scrollbar-width:thin;scrollbar-color:#E7C9D6 transparent}
+.dash .md::-webkit-scrollbar{width:8px}
+.dash .md::-webkit-scrollbar-track{background:transparent;margin:22px 0}
+.dash .md::-webkit-scrollbar-thumb{background:#E7C9D6;border-radius:99px}
+.dash .md::-webkit-scrollbar-thumb:hover{background:#D9A9BC}
+.dash .md header{position:sticky;top:-26px;z-index:2;margin:-26px -26px 18px;padding:24px 26px 12px;background:#FFFCF6}
+.dash .md header h2,.dash .md header h3{font-size:22px}
+.dash .md header h2::after,.dash .md header h3::after{content:"";display:block;width:44px;height:5px;border-radius:9px;margin-top:8px;background:linear-gradient(90deg,var(--red),#FF9F5A,var(--butter))}
+.dash .md header button{width:38px;height:38px;font-size:15px;transition:transform .25s var(--bounce),background-color .16s ease}
+.dash .md header button:hover{transform:rotate(90deg)}
+.dash .md label.f{margin-bottom:16px;color:var(--ink)}
+.dash .md .in,.dash .md select,.dash .md textarea{background:#fff;border:2px solid #EFE3F3;border-radius:18px;padding:12px 16px;font:inherit;color:var(--ink);box-shadow:0 2px 6px rgba(120,70,90,.05)}
+.dash .md .in::placeholder{color:#B0A8B8}
+.dash .md .in:focus,.dash .md select:focus,.dash .md textarea:focus{border-color:var(--red);box-shadow:0 0 0 4px rgba(197,25,44,.12);outline:0}
+.dash select,.dash .md select{width:100%;margin-top:5px;font-weight:400;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C5192C' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 14px center/16px no-repeat;padding-right:42px}
+.dash .md .photo-add{border-radius:24px;padding:18px 14px;background:linear-gradient(135deg,#EAF4FF,#F2ECFF);border-color:#9CC6F2;transition:transform .25s var(--bounce),background-color .16s ease}
+.dash .md .photo-add:hover{transform:translateY(-2px);background:#DCEBFF}
+.dash .md .muted{display:block;line-height:1.5;margin:8px 0 16px}
+.dash .md form>.b.red,.dash .md .b.red[type=submit],.dash .md button[type=submit]{width:100%;padding:14px 20px;font-size:14.5px;border-radius:99px;background:var(--red);color:#fff;box-shadow:0 8px 18px rgba(197,25,44,.28)}
+.dash .md button[type=submit]:hover:not(:disabled){background:var(--red-d);transform:translateY(-3px)}
+@keyframes dtfade{from{opacity:0}to{opacity:1}}
+@keyframes dtpop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:640px){.dash .md,.md.dash{border-radius:28px;padding:22px 18px}.dash .md header{margin:-22px -18px 16px;padding:20px 18px 12px;top:-22px}}
+
+@media(max-width:640px){
+  .dash .g2{grid-template-columns:1fr}
+  .dash .dh{padding:10px 14px;gap:10px}
+  .dash .dh h1{font-size:17px}
+  .dash main{padding:20px 14px 70px}
+}
+@media(prefers-reduced-motion:reduce){.dash *,.dash *::before,.dash *::after{transition:none!important;animation:none!important}}
+/* ===== Tombol tutup (X) pada popup: ikon tepat di tengah lingkaran ===== */
+.dash .md header{align-items:flex-start;gap:12px}
+.dash .md header button{display:grid;place-items:center;padding:0;line-height:0;flex:none;color:var(--ink);margin-top:-6px}
+.dash .md header button svg{width:18px;height:18px;display:block}
+.dash .md header button:disabled{opacity:.5;cursor:not-allowed}

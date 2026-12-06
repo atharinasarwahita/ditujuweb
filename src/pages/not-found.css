@@ -1,0 +1,22 @@
+/* ===== Halaman error / 404: tema sama dengan Home ===== */
+.err-page{--red:#C5192C;--red-d:#A41224;--ink:#2B2535;--muted:#6E6577;--butter:#FFD95A;box-sizing:border-box;min-height:100vh;display:grid;place-items:center;padding:24px;color:var(--ink);font:400 15px/1.6 'Plus Jakarta Sans',system-ui,sans-serif;color-scheme:light;
+  background:
+    radial-gradient(520px 380px at 6% 18%,rgba(191,224,255,.55),transparent 70%),
+    radial-gradient(520px 420px at 96% 36%,rgba(255,201,218,.55),transparent 70%),
+    radial-gradient(560px 420px at 10% 78%,rgba(255,217,90,.38),transparent 70%),
+    #FFFAEF}
+.err-page *{box-sizing:border-box}
+.err-card{position:relative;overflow:hidden;width:100%;max-width:460px;text-align:center;background:#fff;border-radius:56px 40px 60px 44px/44px 58px 42px 62px;padding:44px 30px 36px;box-shadow:0 14px 30px rgba(197,25,44,.14)}
+.err-card::before,.err-card::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.err-card::before{width:150px;height:150px;right:-50px;top:-60px;background:rgba(255,217,90,.5)}
+.err-card::after{width:110px;height:110px;left:-40px;bottom:-45px;background:rgba(191,224,255,.6)}
+.err-card>*{position:relative;z-index:1}
+.err-emoji{font-size:64px;line-height:1;margin-bottom:12px;display:inline-block;animation:errbob 5s ease-in-out infinite}
+.err-card h1{font:700 clamp(26px,5vw,34px)/1.1 'Space Grotesk','Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.025em;margin:0 0 10px}
+.err-card h1::after{content:"";display:block;width:52px;height:5px;border-radius:9px;margin:12px auto 0;background:linear-gradient(90deg,var(--red),#FF9F5A,var(--butter))}
+.err-card p{margin:14px auto 24px;color:var(--muted);max-width:36ch}
+.err-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.err-actions a,.err-actions button{display:inline-flex;align-items:center;justify-content:center;font:700 14.5px 'Plus Jakarta Sans',system-ui,sans-serif;text-decoration:none;border:0;cursor:pointer;border-radius:99px;padding:13px 28px;background:var(--red);color:#fff;box-shadow:0 8px 18px rgba(197,25,44,.28);transition:background-color .18s ease,transform .25s cubic-bezier(.3,1.5,.5,1)}
+.err-actions a:hover,.err-actions button:hover{background:var(--red-d);transform:translateY(-3px)}
+@keyframes errbob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.err-emoji{animation:none}.err-actions a,.err-actions button{transition:none}}

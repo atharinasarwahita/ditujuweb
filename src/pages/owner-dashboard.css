@@ -1,0 +1,122 @@
+/* ===== Dashboard Owner: melengkapi mitra-dashboard.css (header, hero, stat, panel, popup dipakai bersama) ===== */
+
+/* Tab menu: satu kapsul putih, ikon + label */
+.dash .od-tabs{display:flex;gap:6px;overflow-x:auto;padding:7px;margin:18px 0 18px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:99px;box-shadow:var(--shadow);scrollbar-width:none}
+.dash .od-tabs::-webkit-scrollbar{display:none}
+.dash .od-tab{flex:none;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:600 14px 'Plus Jakarta Sans',system-ui,sans-serif;padding:11px 18px;border-radius:99px;background:transparent;color:var(--ink);transition:background-color .16s ease,transform .22s var(--bounce),color .16s ease}
+.dash .od-tab svg{width:18px;height:18px;flex:none}
+.dash .od-tab:hover{background:var(--butter);transform:translateY(-1px)}
+.dash .od-tab[aria-selected=true]{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(197,25,44,.28);transform:none}
+.dash .od-n{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:99px;background:var(--butter);color:var(--ink);font-size:11.5px;font-weight:700}
+.dash .od-tab[aria-selected=true] .od-n{background:#fff;color:var(--red)}
+
+/* Perlu perhatian */
+.dash .od-todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
+.dash .od-ti{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:26px 20px 28px 22px;background:#fff;box-shadow:var(--shadow);transition:transform .25s var(--bounce),box-shadow .2s ease}
+.dash .od-ti:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.dash .od-ti>i{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:var(--mint);color:#0F5E36}
+.dash .od-ti>i svg{width:23px;height:23px}
+.dash .od-ti.y>i{background:var(--butter);color:#5A4A12}
+.dash .od-ti.r>i{background:#FFD0CA;color:var(--crit)}
+.dash .od-ti div{flex:1;min-width:0}
+.dash .od-ti b{display:block;font:700 26px 'Space Grotesk','Plus Jakarta Sans',sans-serif;letter-spacing:-.03em;line-height:1.05}
+.dash .od-ti span{display:block;font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.3}
+.dash .od-ti .mp-btn{padding:9px 14px;font-size:13px;flex:none}
+.dash .od-ok{display:inline-flex!important;align-items:center;gap:4px;color:#0F5E36!important;font-weight:700!important;font-size:12.5px!important;flex:none}
+.dash .od-ok svg{width:15px;height:15px}
+
+/* Judul panel dengan ikon kecil */
+.dash .od-sub{margin:-6px 0 16px;color:var(--muted);font-size:14px}
+
+/* Baris produk ringkas (stok kritis) */
+.dash .od-mini{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1.5px dashed var(--kraft)}
+.dash .od-mini:first-of-type{border-top:0}
+.dash .od-mini .od-info{flex:1;min-width:0}
+
+/* Thumbnail & nama bisa diklik */
+.dash .od-thumb{flex:none;border:0;padding:0;background:none;cursor:pointer;border-radius:18px;transition:transform .25s var(--bounce)}
+.dash .od-thumb:hover{transform:scale(1.06) rotate(-2deg)}
+.dash .od-thumb .thumb{display:block}
+.dash .od-name{border:0;background:none;padding:0;font:700 15px 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.dash .od-name:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.dash .od-info{display:flex;flex-direction:column;min-width:0}
+.dash .od-stock{flex:none;font:700 12.5px 'Plus Jakarta Sans';padding:5px 12px;border-radius:99px;background:#F4EEF8}
+.dash .od-stock.low{background:#FFE3DF;color:var(--crit)}
+
+/* Kartu kurasi */
+.dash .od-card{cursor:default}
+.dash .od-open{display:flex;flex-direction:column;flex:1;border:0;padding:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.dash .od-acts{display:flex;gap:8px;padding:0 14px 14px}
+.dash .od-acts .mp-btn{flex:1;justify-content:center;padding:10px 12px}
+
+/* Inventaris */
+.dash .od-seg{display:flex;gap:6px;flex-wrap:wrap}
+.dash .od-list{display:flex;flex-direction:column;gap:12px}
+.dash .od-item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px 14px;align-items:center;padding:14px 16px;border-radius:26px 22px 28px 22px;background:#FFFBF4;box-shadow:inset 0 0 0 1.5px #F4E9DA;transition:box-shadow .2s ease,transform .25s var(--bounce)}
+.dash .od-item:hover{box-shadow:var(--shadow);background:#fff}
+.dash .od-ctl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:12px;border-top:1.5px dashed var(--kraft)}
+.dash .od-grp{display:inline-flex;align-items:center;gap:8px}
+.dash .od-grp .in.sm{width:70px;text-align:center}
+.dash .od-new{border:0;cursor:pointer;font:700 12.5px 'Plus Jakarta Sans';padding:9px 15px;border-radius:99px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #E4DAEF;transition:background-color .16s ease,transform .22s var(--bounce)}
+.dash .od-new:hover{background:var(--butter);transform:translateY(-2px)}
+.dash .od-new.on{background:var(--mint);color:#0F5E36;box-shadow:inset 0 0 0 2px #8ADBB0}
+.dash .od-item .ferr{grid-column:1/-1}
+
+/* Form toko & pop-up */
+.dash .od-form .od-sec{margin-bottom:26px}
+.dash .od-sec>h3{display:flex;align-items:center;gap:10px;font-size:17px;margin-bottom:14px}
+.dash .od-sec>h3 i{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--butter);color:var(--ink);flex:none}
+.dash .od-sec.s2>h3 i{background:var(--sky)}.dash .od-sec.s3>h3 i{background:var(--pink)}
+.dash .od-sec>h3 i svg{width:19px;height:19px}
+.dash .od-form label.f{font-size:13px;color:var(--ink)}
+.dash .od-form .in{background:#FFFBF4}
+.dash .od-switch{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:16px;border-radius:24px 20px 26px 20px;background:linear-gradient(135deg,#F1FBF6,#fff);box-shadow:inset 0 0 0 2px #CDEEDB;cursor:pointer;font-weight:700}
+.dash .od-switch small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+.dash .od-switch input{position:absolute;opacity:0;pointer-events:none}
+.dash .od-sw{flex:none;width:48px;height:28px;border-radius:99px;background:#CFC8D6;position:relative;transition:background-color .2s ease}
+.dash .od-sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s var(--bounce)}
+.dash .od-switch input:checked+.od-sw{background:var(--ok)}
+.dash .od-switch input:checked+.od-sw::after{transform:translateX(20px)}
+.dash .od-switch input:focus-visible+.od-sw{outline:3px solid rgba(142,108,240,.5);outline-offset:3px}
+.dash .od-link{display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:8px;margin-bottom:8px}
+.dash .od-link .b{padding:9px 14px}
+.dash .od-save{position:sticky;bottom:14px;z-index:5;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 12px 10px 22px;border-radius:99px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 28px rgba(120,70,90,.22)}
+.dash .od-save span{font-size:13px;color:var(--muted)}
+
+/* Barang bawaan pop-up */
+.dash .od-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:18px}
+.dash .od-pick{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;border-radius:20px;background:#FFFBF4;box-shadow:inset 0 0 0 2px #F1E5D6;transition:box-shadow .16s ease,background-color .16s ease}
+.dash .od-pick.on{background:#FFF6D6;box-shadow:inset 0 0 0 2px var(--butter)}
+.dash .od-pick label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.dash .od-pick label span{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.dash .od-pick label b{font-size:14px;overflow-wrap:anywhere}
+.dash .od-pick label small{color:var(--muted);font-size:12px}
+.dash .od-pick input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);flex:none}
+
+/* Jadwal tersimpan */
+.dash .od-sch{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;padding:14px 16px;border-radius:26px 22px 28px 22px;background:#FFFBF4;box-shadow:inset 0 0 0 1.5px #F4E9DA;margin-bottom:12px}
+.dash .od-date{flex:none;width:58px;height:62px;border-radius:18px;background:var(--sky);display:grid;place-content:center;text-align:center;line-height:1.05}
+.dash .od-sch:nth-child(3n+2) .od-date{background:var(--pink)}.dash .od-sch:nth-child(3n) .od-date{background:var(--mint)}
+.dash .od-date b{font:700 22px 'Space Grotesk',sans-serif}
+.dash .od-date span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.dash .od-sch-info{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.dash .od-sch-info .t{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dash .od-sch-info .t b{font:700 16px 'Space Grotesk','Plus Jakarta Sans',sans-serif}
+.dash .od-sch-acts{display:flex;gap:8px;flex-wrap:wrap}
+
+@media(max-width:760px){
+  .dash .od-tabs{border-radius:28px;padding:6px}
+  .dash .od-tab{padding:10px 14px;font-size:13.5px}
+  .dash .od-item{grid-template-columns:48px minmax(0,1fr);padding:12px}
+  .dash .od-item .od-stock{grid-column:2;justify-self:start}
+  .dash .od-link{grid-template-columns:1fr auto}.dash .od-link .in:nth-child(2){grid-column:1/-1;order:3}
+  .dash .od-save{border-radius:28px;padding:12px 14px}
+  .dash .od-save .mp-btn{width:100%;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.dash .od-ti,.dash .od-thumb,.dash .od-tab,.dash .od-new,.dash .od-item,.dash .od-sw,.dash .od-sw::after{transition:none!important}}
+
+/* ===== Hapus produk ===== */
+.dash .od-del{display:inline-flex;align-items:center;gap:6px;border:0;cursor:pointer;font:700 12.5px 'Plus Jakarta Sans';padding:9px 15px;border-radius:99px;background:#FDE8E6;color:#9A1C14;transition:background-color .16s ease,transform .18s ease}
+.dash .od-del svg{width:15px;height:15px}
+.dash .od-del:hover{background:#FBD3CF;transform:translateY(-2px)}
+.dash .od-del-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
