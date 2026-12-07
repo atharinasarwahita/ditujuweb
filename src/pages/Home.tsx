@@ -272,7 +272,7 @@ export default function Home() {
   const active = schedules.filter(s => s.is_active)
   const todayStr = new Date().toLocaleDateString('en-CA')
   const nextPopup = active.find(s => s.event_date >= todayStr)
-  const gallery = safeUrl(schedules.map(s => s.gdrive_gallery_url).find(u => safeUrl(u)))
+  const gallery = safeUrl('https://drive.google.com/drive/folders/1--ljmCjNsbZ1V3-s3Fo8fHqAo_wed_Xy?usp=sharing')
   const idx = useMemo(() => new Map(products.map((p, i) => [p.id, i])), [products])
   const shown = useMemo(
     () =>
@@ -314,8 +314,15 @@ export default function Home() {
   return (
     <>
       <div className="home" onClick={guardWa}>
-        <div className="strip">
-          Selamat datang di ruang kecil penuh karya tangan, cerita lokal, dan kejutan manis.
+        <div className="strip" aria-label="Pengumuman">
+          <div className="strip-track">
+            {[0, 1].map(k => (
+              <span key={k} aria-hidden={k === 1}>
+                <span>✦ Selamat datang di ruang kecil penuh karya tangan, cerita lokal, dan kejutan manis.</span>
+                <span>✦ Selamat datang di ruang kecil penuh karya tangan, cerita lokal, dan kejutan manis.</span>
+              </span>
+            ))}
+          </div>
         </div>
         <header>
           <div className="wrap">
@@ -524,7 +531,7 @@ export default function Home() {
                         </span>
                         <span className="price">{rupiah(p.price)}</span>
                         {!habis &&
-                          (p.stock <= 3 ? (
+                          (p.stock <= 5 ? (
                             <span className="low">Sisa {p.stock}, hampir habis</span>
                           ) : (
                             <span className="low ok">Sisa stok: {p.stock}</span>
@@ -842,10 +849,10 @@ export default function Home() {
                     <dt>Kategori</dt>
                     <dd>{p.category}</dd>
                     <dt>Ketersediaan</dt>
-                    <dd className={habis || p.stock <= 3 ? 'low' : ''}>
+                    <dd className={habis || p.stock <= 5 ? 'low' : ''}>
                       {habis
                         ? 'Stok habis'
-                        : p.stock <= 3
+                        : p.stock <= 5
                           ? `Sisa ${p.stock}, hampir habis`
                           : `Ready · sisa stok ${p.stock}`}
                     </dd>

@@ -141,7 +141,7 @@ export default function DashboardOwner() {
 
   const live = products.filter(p => p.curation_status === 'approved')
   const pending = products.filter(p => p.curation_status === 'pending')
-  const critical = live.filter(p => p.stock <= 3)
+  const critical = live.filter(p => p.stock <= 5)
   const pendingMitra = mitras.filter(m => m.verification_status === 'pending')
   const brand = (p: Product) => (p.mitra_id ? p.users?.brand_name || 'Mitra' : 'Original diTuju')
   const detail = useMemo(() => products.find(p => p.id === detailId) || null, [products, detailId])
@@ -258,7 +258,7 @@ export default function DashboardOwner() {
             </div>
 
             <div className="od-todo">
-              <Todo tone="r" Icon={AlertTriangle} n={critical.length} title="Produk stok kritis (≤ 3)" cta="Cek stok" onClick={() => setTab(3)} />
+              <Todo tone="r" Icon={AlertTriangle} n={critical.length} title="Produk stok kritis (≤ 5)" cta="Cek stok" onClick={() => setTab(3)} />
               <Todo tone="y" Icon={Users} n={pendingMitra.length} title="Mitra menunggu verifikasi" cta="Tinjau" onClick={() => setTab(1)} />
               <Todo tone="y" Icon={ClipboardCheck} n={pending.length} title="Produk menunggu kurasi" cta="Kurasi" onClick={() => setTab(2)} />
             </div>
@@ -269,7 +269,7 @@ export default function DashboardOwner() {
                 <button className="mp-btn soft" onClick={() => setTab(3)}>Ke Inventaris <ArrowRight aria-hidden="true" /></button>
               </div>
               {critical.length === 0 ? (
-                <p className="od-empty-sm">Semua stok aman, tidak ada produk dengan stok ≤ 3.</p>
+                <p className="od-empty-sm">Semua stok aman, tidak ada produk dengan stok ≤ 5.</p>
               ) : (
                 critical.slice(0, 3).map(p => (
                   <div className="od-mini" key={p.id}>
@@ -451,7 +451,7 @@ function OwnerProductDetail({ p, index, brand, step, onClose, onDecide, onReject
   const closeRef = useRef<HTMLButtonElement>(null)
   const touchX = useRef<number | null>(null)
   const c = CUR[p.curation_status]
-  const low = p.curation_status === 'approved' && p.stock <= 3
+  const low = p.curation_status === 'approved' && p.stock <= 5
   const go = useCallback((d: number) => { if (gal.length > 1) setCur(x => (x + d + gal.length) % gal.length) }, [gal.length])
 
   useEffect(() => {
@@ -529,23 +529,26 @@ function OwnerProductDetail({ p, index, brand, step, onClose, onDecide, onReject
           {pr && (
             <div className="pr-box" style={{ margin: 0, padding: '10px 12px' }}>
               <h4 style={{ margin: '0 0 8px', fontSize: 13 }}>Harga konsinyasi</h4>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'end' }}>
-                <label className="pr-f" style={{ margin: 0 }}>Harga dari mitra (Rp)
-                  <input className={`in${err && !(mpN >= 500 && mpN <= 100_000_000) ? ' bad' : ''}`} type="number" inputMode="numeric" min={500} step={500} placeholder="11000" value={mitra} onChange={e => setMitra(e.target.value)} />
-                </label>
-                <div className="pr-f" style={{ margin: 0 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.85fr) minmax(0, 1.35fr)', gap: 10, alignItems: 'end' }}>
+                <div className="pr-f" style={{ margin: 0, minWidth: 0 }}>
+                  <span>Harga mitra (Rp)</span>
+                  <div className="in" aria-readonly="true" style={{ display: 'flex', alignItems: 'center', background: '#F6F2EC', color: 'var(--muted)', cursor: 'default' }}>
+                    {rupiah(pr.mitra_price)}
+                  </div>
+                </div>
+                <div className="pr-f" style={{ margin: 0, minWidth: 0 }}>
                   <span>Margin diTuju</span>
-                  <div className="pr-row">
-                    <div className="pr-seg" role="group" aria-label="Jenis margin">
+                  <div className="pr-row" style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+                    <div className="pr-seg" role="group" aria-label="Jenis margin" style={{ flex: 'none' }}>
                       <button type="button" aria-pressed={type === 'percent'} onClick={() => setType('percent')}>%</button>
                       <button type="button" aria-pressed={type === 'fixed'} onClick={() => setType('fixed')}>Rp</button>
                     </div>
-                    <input className="in" type="number" inputMode="decimal" min={0} step={type === 'percent' ? 0.5 : 500} value={val} onChange={e => setVal(e.target.value)} aria-label="Nilai margin" />
+                    <input className="in" style={{ flex: 1, minWidth: 0, width: '100%' }} type="number" inputMode="decimal" min={0} step={type === 'percent' ? 0.5 : 500} value={val} onChange={e => setVal(e.target.value)} aria-label="Nilai margin" />
                   </div>
                 </div>
               </div>
               <dl className="pr-sum" style={{ margin: '8px 0 0' }}>
-                <div><dt>Mitra terima</dt><dd>{Number.isFinite(mpN) ? rupiah(mpN) : '—'}</dd></div>
+                <div><dt>Mitra terima</dt><dd>{rupiah(pr.mitra_price)}</dd></div>
                 <div className="gain"><dt>Untung diTuju</dt><dd>{err ? '—' : <>+{rupiah(gain)} <small>({gainPct}%)</small></>}</dd></div>
                 <div className="big"><dt>Harga di toko</dt><dd>{err ? '—' : rupiah(sell)}</dd></div>
               </dl>
@@ -588,7 +591,7 @@ const ORIGINS = [
 ] as const
 const STOCKS = [
   { key: 'all', label: 'Semua stok' },
-  { key: 'low', label: 'Kritis (1–3)' },
+  { key: 'low', label: 'Kritis (1–5)' },
   { key: 'empty', label: 'Habis (0)' },
 ] as const
 
@@ -617,7 +620,7 @@ function Inventory({ live, brand, run, onAdd, onOpen }: { live: PricedProduct[];
     .filter(p => {
       if (origin === 'original' && p.mitra_id) return false
       if (origin === 'mitra' && !p.mitra_id) return false
-      if (stockFilter === 'low' && (p.stock <= 0 || p.stock > 3)) return false
+      if (stockFilter === 'low' && (p.stock <= 0 || p.stock > 5)) return false
       if (stockFilter === 'empty' && p.stock > 0) return false
       const q = search.trim().toLowerCase()
       if (!q) return true
@@ -671,7 +674,7 @@ function Inventory({ live, brand, run, onAdd, onOpen }: { live: PricedProduct[];
                   {brand(p)} · toko {rupiah(p.price)}{pr ? ` · mitra ${rupiah(pr.mitra_price)}` : ''} · terjual {p.sold_count}
                 </span>
               </div>
-              <span className={`od-stock${p.stock <= 3 ? ' low' : ''}`}>Stok {p.stock}{p.stock <= 3 ? ' ⚠' : ''}</span>
+              <span className={`od-stock${p.stock <= 5 ? ' low' : ''}`}>Stok {p.stock}{p.stock <= 5 ? ' ⚠' : ''}</span>
 
               <div className="od-ctl">
                 <span className="od-grp">

@@ -28,14 +28,14 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'rejected', label: 'Ditolak' },
 ]
 const CUR = {
-  pending: { label: 'Menunggu', tone: 'y' as Tone, Icon: Clock, title: 'Sedang dikurasi', note: 'Tim diTuju sedang mengecek produkmu dan menentukan harga final di toko. Hasilnya diumumkan lewat WhatsApp atau email.' },
-  approved: { label: 'Disetujui', tone: 'g' as Tone, Icon: CheckCircle2, title: 'Sudah tayang', note: 'Produkmu sudah tampil di katalog diTuju dan bisa dilihat pembeli.' },
-  rejected: { label: 'Ditolak', tone: 'r' as Tone, Icon: XCircle, title: 'Tidak ditayangkan', note: 'Produk ini belum bisa tayang. Hubungi admin diTuju untuk tahu alasannya.' },
+  pending: { label: 'Menunggu', tone: 'y' as Tone, Icon: Clock, title: 'Sedang dikurasi', note: 'Tim diTuju mengecek produkmu dan menetapkan harga final di toko. Info lanjutan dikirim lewat WhatsApp atau email.' },
+  approved: { label: 'Disetujui', tone: 'g' as Tone, Icon: CheckCircle2, title: 'Sudah tayang', note: 'Produk sudah tampil di katalog diTuju dan bisa dilihat pembeli.' },
+  rejected: { label: 'Ditolak', tone: 'r' as Tone, Icon: XCircle, title: 'Tidak ditayangkan', note: 'Produk belum bisa tayang. Hubungi admin diTuju untuk tahu alasannya.' },
 }
 const ACCOUNT = {
-  pending: { pill: 'Akun menunggu verifikasi', tone: 'y' as Tone, Icon: Clock, lead: 'Akunmu sedang diverifikasi tim diTuju. Kamu bisa mengajukan produk setelah akun disetujui.' },
+  pending: { pill: 'Akun menunggu verifikasi', tone: 'y' as Tone, Icon: Clock, lead: 'Akunmu sedang diverifikasi tim diTuju. Pengajuan produk dibuka setelah akun disetujui.' },
   approved: { pill: 'Akun aktif', tone: 'g' as Tone, Icon: CheckCircle2, lead: 'Ajukan produk baru kapan saja, lalu pantau status kurasi, stok, dan penjualannya di sini.' },
-  rejected: { pill: 'Pendaftaran ditolak', tone: 'r' as Tone, Icon: XCircle, lead: 'Pendaftaran akunmu belum bisa disetujui. Hubungi admin diTuju untuk info lebih lanjut.' },
+  rejected: { pill: 'Pendaftaran ditolak', tone: 'r' as Tone, Icon: XCircle, lead: 'Pendaftaran akun belum bisa disetujui. Hubungi admin diTuju untuk info lebih lanjut.' },
 }
 const fmtDate = (v?: string | null) => (v ? new Date(v).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 const createdOf = (p: Product) => (p as Product & { created_at?: string | null }).created_at
@@ -65,13 +65,12 @@ export default function DashboardMitra() {
       setItems((data as PricedProduct[]) || []); setState('ok'); loaded.current = true
     } catch (e) {
       if (isSessionError(e)) { toast.error(errMsg(e)); signOut(); return }
-      if (loaded.current) toast.error(errMsg(e)) // data lama tetap tampil
+      if (loaded.current) toast.error(errMsg(e))
       else { setErr(errMsg(e)); setState('error') }
     }
   }, [profile, toast, signOut])
   useEffect(() => { load() }, [load])
 
-  // nomor WhatsApp admin (opsional) untuk tombol "kabari admin"
   useEffect(() => {
     ;(async () => {
       try {
@@ -98,10 +97,10 @@ export default function DashboardMitra() {
   const acc = ACCOUNT[st]
   const name = profile.brand_name || profile.full_name
   const live = items.filter(p => p.curation_status === 'approved')
-  const critical = live.filter(p => p.stock <= 3)
+  const critical = live.filter(p => p.stock <= 5)
   const stock = live.reduce((a, p) => a + p.stock, 0)
   const sold = items.reduce((a, p) => a + p.sold_count, 0)
-  const earned = items.reduce((a, p) => a + p.sold_count * mineOf(p), 0) // pendapatan MITRA (bukan harga toko)
+  const earned = items.reduce((a, p) => a + p.sold_count * mineOf(p), 0)
   const waLink = (text: string) => (adminWa ? `https://wa.me/${adminWa}?text=${encodeURIComponent(text)}` : null)
   const restockLink = waLink(`Halo Admin diTuju, saya ${name}. Stok produk saya hampir habis: ${critical.map(p => `${p.name} (sisa ${p.stock})`).join(', ')}. Mohon info untuk restock.`)
 
@@ -133,7 +132,9 @@ export default function DashboardMitra() {
             <Wallet aria-hidden="true" />
             <div>
               <b>Cara kerja harga konsinyasi</b>
-              <p>Isi kolom <b>Harga</b> dengan harga yang ingin kamu <b>terima per pcs</b> (contoh: 10000 atau 50000, tanpa titik). Saat kurasi, tim diTuju menambahkan margin toko sehingga harga di katalog sedikit lebih tinggi. Kamu bisa melihat keduanya di setiap produk, dan pendapatanmu dihitung dari harga yang kamu terima.</p>
+              <p style={{ lineHeight: 1.55, marginTop: 4 }}>
+                Isi kolom <strong>Harga</strong> dengan nominal yang ingin kamu terima per pcs (contoh: <code>10000</code> atau <code>50000</code>, tanpa titik). Tim diTuju menambahkan margin toko saat kurasi sehingga harga katalog sedikit lebih tinggi, sedangkan pendapatanmu dihitung dari harga terima mitra.
+              </p>
             </div>
           </div>
         )}
@@ -143,7 +144,7 @@ export default function DashboardMitra() {
             <Clock aria-hidden="true" />
             <div>
               <b>Akunmu sedang diverifikasi</b>
-              <p>Biasanya tim diTuju mengabari lewat WhatsApp atau email. Sambil menunggu, siapkan foto dan data produkmu.</p>
+              <p>Tim diTuju akan mengabari lewat WhatsApp atau email. Sambil menunggu, siapkan foto dan data produkmu.</p>
               <ol className="mp-steps" aria-label="Tahapan">
                 <li className="done"><b><Check size={14} strokeWidth={3} /></b>Mendaftar</li>
                 <li className="now"><b>2</b>Verifikasi akun</li>
@@ -155,7 +156,7 @@ export default function DashboardMitra() {
         {st === 'rejected' && (
           <div className="mp-note crit" role="alert">
             <XCircle aria-hidden="true" />
-            <div><b>Pendaftaran akunmu ditolak</b><p>Kamu belum bisa mengajukan produk. Hubungi admin diTuju untuk tahu alasannya atau mendaftar ulang.</p></div>
+            <div><b>Pendaftaran akunmu ditolak</b><p>Kamu belum bisa mengajukan produk. Hubungi admin diTuju untuk tahu alasannya atau daftar ulang.</p></div>
           </div>
         )}
 
@@ -163,7 +164,7 @@ export default function DashboardMitra() {
           <div className="mp-stat"><i><Package /></i><div><b>{items.length}</b><span>Produk diajukan</span></div></div>
           <div className="mp-stat"><i><Boxes /></i><div><b>{stock}</b><span>Stok aktif di toko/booth</span></div></div>
           <div className="mp-stat"><i><ShoppingBag /></i><div><b>{sold}</b><span>Total terjual</span>{sold > 0 && <small>pendapatanmu ≈ {rupiah(earned)}</small>}</div></div>
-          <div className={`mp-stat${critical.length ? ' crit' : ''}`}><i><AlertTriangle /></i><div><b>{critical.length}</b><span>Stok kritis (≤ 3)</span></div></div>
+          <div className={`mp-stat${critical.length ? ' crit' : ''}`}><i><AlertTriangle /></i><div><b>{critical.length}</b><span>Stok kritis (≤ 5)</span></div></div>
         </div>
 
         {critical.length > 0 && (
@@ -211,7 +212,7 @@ export default function DashboardMitra() {
                 <button className="mp-btn soft" onClick={() => { setFilter('all'); setQ('') }}>Reset filter</button></div>
             )}
             {state === 'ok' && shown.map(p => {
-              const i = items.indexOf(p), c = CUR[p.curation_status], low = p.curation_status === 'approved' && p.stock <= 3
+              const i = items.indexOf(p), c = CUR[p.curation_status], low = p.curation_status === 'approved' && p.stock <= 5
               const n = galleryOf(p).length
               return (
                 <button className="mp-card" key={p.id} onClick={() => setDetail(p)} aria-label={`Lihat detail ${p.name}`}>
@@ -246,7 +247,7 @@ function ProductDetail({ p, index, brand, onClose, waLink }: { p: PricedProduct;
   const closeRef = useRef<HTMLButtonElement>(null)
   const touchX = useRef<number | null>(null)
   const c = CUR[p.curation_status]
-  const low = p.curation_status === 'approved' && p.stock <= 3
+  const low = p.curation_status === 'approved' && p.stock <= 5
   const mine = mineOf(p)
   const go = useCallback((d: number) => { if (gal.length > 1) setCur(x => (x + d + gal.length) % gal.length) }, [gal.length])
 
@@ -265,7 +266,7 @@ function ProductDetail({ p, index, brand, onClose, waLink }: { p: PricedProduct;
 
   const created = fmtDate(createdOf(p))
   const wa = low
-    ? waLink(`Halo Admin diTuju, saya ${brand}. Stok "${p.name}" tinggal ${p.stock}. Mohon info untuk restock.`)
+    ? waLink(`Halo Admin diTuju, saya ${brand}. Stok "${p.name}" tinggal ${p.stock}. Saya akan segera mengirimkan stok tambahan, mohon bantu perbarui jumlah stoknya di sistem setelah barang diterima.`)
     : p.curation_status === 'rejected'
       ? waLink(`Halo Admin diTuju, saya ${brand}. Boleh tahu alasan produk "${p.name}" belum bisa tayang?`)
       : null
