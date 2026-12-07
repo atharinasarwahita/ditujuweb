@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle, Boxes, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Images, MessageCircle,
-  Package, Plus, Search, ShoppingBag, X, XCircle,
+  Package, Plus, Search, ShoppingBag, Wallet, X, XCircle,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { galleryOf, rupiah, type Product } from '../lib/types'
+import { pricingOf, type PricedProduct } from '../lib/pricing'
 import { errMsg, isSessionError, waDigits, withTimeout } from '../lib/errors'
 import { ProductModal } from '../components/dash'
 import ProductImage from '../components/ProductImage'
@@ -15,6 +16,7 @@ import { useToast } from '../components/Toast'
 import DashNav from '../components/DashNav'
 import { CARD_BG, productArt } from '../lib/art'
 import './mitra-dashboard.css'
+import './pricing.css'
 
 type Filter = 'all' | 'pending' | 'approved' | 'rejected'
 type Tone = 'y' | 'g' | 'r'
@@ -26,7 +28,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'rejected', label: 'Ditolak' },
 ]
 const CUR = {
-  pending: { label: 'Menunggu', tone: 'y' as Tone, Icon: Clock, title: 'Sedang dikurasi', note: 'Tim diTuju sedang mengecek produkmu. Hasilnya diumumkan lewat WhatsApp atau email.' },
+  pending: { label: 'Menunggu', tone: 'y' as Tone, Icon: Clock, title: 'Sedang dikurasi', note: 'Tim diTuju sedang mengecek produkmu dan menentukan harga final di toko. Hasilnya diumumkan lewat WhatsApp atau email.' },
   approved: { label: 'Disetujui', tone: 'g' as Tone, Icon: CheckCircle2, title: 'Sudah tayang', note: 'Produkmu sudah tampil di katalog diTuju dan bisa dilihat pembeli.' },
   rejected: { label: 'Ditolak', tone: 'r' as Tone, Icon: XCircle, title: 'Tidak ditayangkan', note: 'Produk ini belum bisa tayang. Hubungi admin diTuju untuk tahu alasannya.' },
 }
@@ -37,26 +39,30 @@ const ACCOUNT = {
 }
 const fmtDate = (v?: string | null) => (v ? new Date(v).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 const createdOf = (p: Product) => (p as Product & { created_at?: string | null }).created_at
+/** Harga yang DITERIMA mitra per pcs (cadangan: harga toko untuk data lama tanpa baris harga). */
+const mineOf = (p: PricedProduct) => pricingOf(p)?.mitra_price ?? p.price
 
 export default function DashboardMitra() {
   const { profile, signOut } = useAuth()
   const toast = useToast()
-  const [items, setItems] = useState<Product[]>([])
+  const [items, setItems] = useState<PricedProduct[]>([])
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
   const [err, setErr] = useState('')
   const [modal, setModal] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
-  const [detail, setDetail] = useState<Product | null>(null)
+  const [detail, setDetail] = useState<PricedProduct | null>(null)
   const [adminWa, setAdminWa] = useState('')
   const loaded = useRef(false)
 
   const load = useCallback(async () => {
     if (!profile) return
     try {
-      const { data, error } = await withTimeout(supabase.from('products').select('*').eq('mitra_id', profile.id).order('created_at', { ascending: false }))
+      const { data, error } = await withTimeout(
+        supabase.from('products').select('*, product_pricing(mitra_price)').eq('mitra_id', profile.id).order('created_at', { ascending: false })
+      )
       if (error) throw error
-      setItems((data as Product[]) || []); setState('ok'); loaded.current = true
+      setItems((data as PricedProduct[]) || []); setState('ok'); loaded.current = true
     } catch (e) {
       if (isSessionError(e)) { toast.error(errMsg(e)); signOut(); return }
       if (loaded.current) toast.error(errMsg(e)) // data lama tetap tampil
@@ -95,7 +101,7 @@ export default function DashboardMitra() {
   const critical = live.filter(p => p.stock <= 3)
   const stock = live.reduce((a, p) => a + p.stock, 0)
   const sold = items.reduce((a, p) => a + p.sold_count, 0)
-  const revenue = items.reduce((a, p) => a + p.sold_count * p.price, 0)
+  const earned = items.reduce((a, p) => a + p.sold_count * mineOf(p), 0) // pendapatan MITRA (bukan harga toko)
   const waLink = (text: string) => (adminWa ? `https://wa.me/${adminWa}?text=${encodeURIComponent(text)}` : null)
   const restockLink = waLink(`Halo Admin diTuju, saya ${name}. Stok produk saya hampir habis: ${critical.map(p => `${p.name} (sisa ${p.stock})`).join(', ')}. Mohon info untuk restock.`)
 
@@ -122,6 +128,16 @@ export default function DashboardMitra() {
           </button>
         </section>
 
+        {st === 'approved' && (
+          <div className="mp-note info" role="note">
+            <Wallet aria-hidden="true" />
+            <div>
+              <b>Cara kerja harga konsinyasi</b>
+              <p>Isi kolom <b>Harga</b> dengan harga yang ingin kamu <b>terima per pcs</b> (contoh: 10000 atau 50000, tanpa titik). Saat kurasi, tim diTuju menambahkan margin toko sehingga harga di katalog sedikit lebih tinggi. Kamu bisa melihat keduanya di setiap produk, dan pendapatanmu dihitung dari harga yang kamu terima.</p>
+            </div>
+          </div>
+        )}
+
         {st === 'pending' && (
           <div className="mp-note" role="status">
             <Clock aria-hidden="true" />
@@ -146,7 +162,7 @@ export default function DashboardMitra() {
         <div className="mp-stats">
           <div className="mp-stat"><i><Package /></i><div><b>{items.length}</b><span>Produk diajukan</span></div></div>
           <div className="mp-stat"><i><Boxes /></i><div><b>{stock}</b><span>Stok aktif di toko/booth</span></div></div>
-          <div className="mp-stat"><i><ShoppingBag /></i><div><b>{sold}</b><span>Total terjual</span>{sold > 0 && <small>≈ {rupiah(revenue)} nilai penjualan</small>}</div></div>
+          <div className="mp-stat"><i><ShoppingBag /></i><div><b>{sold}</b><span>Total terjual</span>{sold > 0 && <small>pendapatanmu ≈ {rupiah(earned)}</small>}</div></div>
           <div className={`mp-stat${critical.length ? ' crit' : ''}`}><i><AlertTriangle /></i><div><b>{critical.length}</b><span>Stok kritis (≤ 3)</span></div></div>
         </div>
 
@@ -207,7 +223,8 @@ export default function DashboardMitra() {
                   <div className="mp-body">
                     <h3>{p.name}</h3>
                     <span className="cat">{p.category}</span>
-                    <span className="price">{rupiah(p.price)}</span>
+                    <span className="price">{rupiah(mineOf(p))}<small className="pr-tag">harga kamu</small></span>
+                    <span className="pr-sub">Harga di toko {p.curation_status === 'pending' ? '≈ ' : ''}{rupiah(p.price)}</span>
                     <div className="mp-meta"><span className={low ? 'low' : ''}>Stok {p.stock}{low ? ' ⚠' : ''}</span><span>Terjual {p.sold_count}</span></div>
                   </div>
                 </button>
@@ -217,19 +234,20 @@ export default function DashboardMitra() {
         </section>
       </main>
 
-      {modal && <ProductModal mitraId={profile.id} onClose={() => setModal(false)} onDone={load} />}
+      {modal && <ProductModal mitraId={profile.id} pricePlaceholder="contoh: 20000" onClose={() => setModal(false)} onDone={load} />}
       {detail && <ProductDetail p={detail} index={items.indexOf(detail)} brand={name} onClose={() => setDetail(null)} waLink={waLink} />}
     </div>
   )
 }
 
-function ProductDetail({ p, index, brand, onClose, waLink }: { p: Product; index: number; brand: string; onClose: () => void; waLink: (t: string) => string | null }) {
+function ProductDetail({ p, index, brand, onClose, waLink }: { p: PricedProduct; index: number; brand: string; onClose: () => void; waLink: (t: string) => string | null }) {
   const gal = galleryOf(p)
   const [cur, setCur] = useState(0)
   const closeRef = useRef<HTMLButtonElement>(null)
   const touchX = useRef<number | null>(null)
   const c = CUR[p.curation_status]
   const low = p.curation_status === 'approved' && p.stock <= 3
+  const mine = mineOf(p)
   const go = useCallback((d: number) => { if (gal.length > 1) setCur(x => (x + d + gal.length) % gal.length) }, [gal.length])
 
   useEffect(() => {
@@ -278,12 +296,15 @@ function ProductDetail({ p, index, brand, onClose, waLink }: { p: Product; index
 
         <div className="mp-info">
           <h2>{p.name}</h2>
-          <p className="price">{rupiah(p.price)}</p>
+          <p className="price">{rupiah(mine)}<small className="pr-tag">harga kamu per pcs</small></p>
           <div className={`mp-state ${c.tone}`}><c.Icon aria-hidden="true" /><div><b>{c.title}</b>{c.note}</div></div>
           <dl className="mp-spec">
+            <dt>Kamu terima</dt><dd>{rupiah(mine)} / pcs</dd>
+            <dt>Harga di toko</dt><dd>{rupiah(p.price)}{p.curation_status === 'pending' ? ' (final saat kurasi)' : ''}</dd>
             <dt>Kategori</dt><dd>{p.category}</dd>
             <dt>Stok</dt><dd className={low || (p.curation_status === 'approved' && p.stock <= 0) ? 'low' : ''}>{p.stock <= 0 ? 'Habis' : low ? `${p.stock} (hampir habis)` : `${p.stock} pcs`}</dd>
-            <dt>Terjual</dt><dd>{p.sold_count} pcs{p.sold_count > 0 ? ` · ≈ ${rupiah(p.sold_count * p.price)}` : ''}</dd>
+            <dt>Terjual</dt><dd>{p.sold_count} pcs</dd>
+            <dt>Pendapatanmu</dt><dd>{p.sold_count > 0 ? `≈ ${rupiah(p.sold_count * mine)}` : '—'}</dd>
             {(p.badges || []).length > 0 && (<><dt>Label</dt><dd>{(p.badges || []).join(', ')}</dd></>)}
             {created && (<><dt>Diajukan</dt><dd>{created}</dd></>)}
           </dl>

@@ -36,7 +36,17 @@ const MAX_IMG = 5 * 1024 * 1024
 const MAX_PHOTOS = 5
 
 /** Modal tambah produk. mitraId=null → produk Original diTuju (langsung approved). */
-export function ProductModal({ mitraId, onClose, onDone }: { mitraId: string | null; onClose: () => void; onDone: () => void }) {
+export function ProductModal({
+  mitraId,
+  pricePlaceholder,
+  onClose,
+  onDone,
+}: {
+  mitraId: string | null
+  pricePlaceholder?: string
+  onClose: () => void
+  onDone: () => void
+}) {
   const toast = useToast()
   const [f, setF] = useState({ name: '', category: CATEGORIES[0] as string, price: '', stock: '' })
   const [files, setFiles] = useState<File[]>([])
@@ -116,7 +126,7 @@ export function ProductModal({ mitraId, onClose, onDone }: { mitraId: string | n
     <label className="f">Nama produk<input className={`in${errs.name ? ' bad' : ''}`} maxLength={100} value={f.name} onChange={set('name')} aria-invalid={!!errs.name} />{errs.name && <span className="ferr" role="alert">{errs.name}</span>}</label>
     <label className="f">Kategori<select className="in" value={f.category} onChange={set('category')}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
     <div className="g2">
-      <label className="f">Harga (Rp)<input className={`in${errs.price ? ' bad' : ''}`} type="number" inputMode="numeric" min="1" step="1" value={f.price} onChange={set('price')} aria-invalid={!!errs.price} />{errs.price && <span className="ferr" role="alert">{errs.price}</span>}</label>
+      <label className="f">Harga (Rp)<input className={`in${errs.price ? ' bad' : ''}`} type="number" inputMode="numeric" min="1" step="1" placeholder={pricePlaceholder ?? '10000'} value={f.price} onChange={set('price')} aria-invalid={!!errs.price} />{errs.price && <span className="ferr" role="alert">{errs.price}</span>}</label>
       <label className="f">Stok awal<input className={`in${errs.stock ? ' bad' : ''}`} type="number" inputMode="numeric" min="0" step="1" value={f.stock} onChange={set('stock')} aria-invalid={!!errs.stock} />{errs.stock && <span className="ferr" role="alert">{errs.stock}</span>}</label>
     </div>
     <div className="f">Foto produk (opsional · maks {MAX_PHOTOS} foto · 5 MB per foto)

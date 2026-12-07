@@ -10,6 +10,12 @@
 .dash .od-n{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 6px;border-radius:99px;background:var(--butter);color:var(--ink);font-size:11.5px;font-weight:700}
 .dash .od-tab[aria-selected=true] .od-n{background:#fff;color:var(--red)}
 
+/* Kolom teks stat & laba */
+.dash .od-stat-col{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%}
+.dash .od-stat-col span{line-height:1.25;overflow-wrap:break-word}
+.dash .od-stat-col small{display:block;line-height:1.3;margin-top:2px;overflow-wrap:break-word}
+.dash .od-profit-val{line-height:1.2!important;overflow-wrap:break-word}
+
 /* Perlu perhatian */
 .dash .od-todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
 .dash .od-ti{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:26px 20px 28px 22px;background:#fff;box-shadow:var(--shadow);transition:transform .25s var(--bounce),box-shadow .2s ease}
@@ -28,19 +34,22 @@
 /* Judul panel dengan ikon kecil */
 .dash .od-sub{margin:-6px 0 16px;color:var(--muted);font-size:14px}
 
-/* Baris produk ringkas (stok kritis) */
-.dash .od-mini{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1.5px dashed var(--kraft)}
+/* Baris produk ringkas (stok kritis, verifikasi mitra, kurasi produk) */
+.dash .od-mini{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px 14px;padding:14px 0;border-top:1.5px dashed var(--kraft);max-width:100%}
 .dash .od-mini:first-of-type{border-top:0}
-.dash .od-mini .od-info{flex:1;min-width:0}
+.dash .od-mini .od-info{grid-column:2;min-width:0;max-width:100%;gap:3px}
+.dash .od-mini:not(:has(.od-thumb)) .od-info{grid-column:1 / 3}
+.dash .od-mini-end{grid-column:3;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.dash .od-brand{overflow-wrap:break-word;word-break:break-word}
 
 /* Thumbnail & nama bisa diklik */
-.dash .od-thumb{flex:none;border:0;padding:0;background:none;cursor:pointer;border-radius:18px;transition:transform .25s var(--bounce)}
+.dash .od-thumb{grid-column:1;flex:none;border:0;padding:0;background:none;cursor:pointer;border-radius:18px;transition:transform .25s var(--bounce)}
 .dash .od-thumb:hover{transform:scale(1.06) rotate(-2deg)}
 .dash .od-thumb .thumb{display:block}
-.dash .od-name{border:0;background:none;padding:0;font:700 15px 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.dash .od-name{border:0;background:none;padding:0;font:700 15px/1.35 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);cursor:pointer;text-align:left;max-width:100%;overflow-wrap:break-word;word-break:break-word;hyphens:none}
 .dash .od-name:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}
 .dash .od-info{display:flex;flex-direction:column;min-width:0}
-.dash .od-stock{flex:none;font:700 12.5px 'Plus Jakarta Sans';padding:5px 12px;border-radius:99px;background:#F4EEF8}
+.dash .od-stock{flex:none;font:700 12.5px 'Plus Jakarta Sans';padding:5px 12px;border-radius:99px;background:#F4EEF8;white-space:nowrap}
 .dash .od-stock.low{background:#FFE3DF;color:var(--crit)}
 
 /* Kartu kurasi */
@@ -113,6 +122,15 @@
   .dash .od-save{border-radius:28px;padding:12px 14px}
   .dash .od-save .mp-btn{width:100%;justify-content:center}
 }
+
+@media(max-width:640px){
+  .dash .od-mini{grid-template-columns:48px minmax(0,1fr);gap:10px 12px}
+  .dash .od-mini:not(:has(.od-thumb)){grid-template-columns:minmax(0,1fr)}
+  .dash .od-mini:not(:has(.od-thumb)) .od-info{grid-column:1}
+  .dash .od-mini-end{grid-column:1 / -1;justify-content:space-between;padding-top:4px}
+  .dash .od-mini-btn{margin-left:auto}
+}
+
 @media(prefers-reduced-motion:reduce){.dash .od-ti,.dash .od-thumb,.dash .od-tab,.dash .od-new,.dash .od-item,.dash .od-sw,.dash .od-sw::after{transition:none!important}}
 
 /* ===== Hapus produk ===== */

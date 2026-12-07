@@ -9,7 +9,7 @@ import LoginModal from '../components/LoginModal'
 import ProductImage from '../components/ProductImage'
 import { LoadError } from '../components/LoadError'
 import { useToast } from '../components/Toast'
-import { errMsg, safeUrl, waDigits, withTimeout } from '../lib/errors'
+import { errMsg, isTime, safeUrl, toMinutes, waDigits, withTimeout } from '../lib/errors'
 import './home.css'
 
 type StoreWithMaps = StoreSettings & { google_maps_url?: string | null }
@@ -25,6 +25,26 @@ const fmtDate = (d: string) =>
 
 const mapsUrl = (q: string) =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q)
+
+const witaMinutesNow = () => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Makassar',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date())
+  const hh = Number(parts.find(p => p.type === 'hour')?.value ?? '0')
+  const mm = Number(parts.find(p => p.type === 'minute')?.value ?? '0')
+  return hh * 60 + mm
+}
+
+const isStoreOpenNow = (store: StoreWithMaps | null, nowMin: number) => {
+  if (!store || !store.is_open_today) return false
+  const closeClean = store.close_time.replace(/\s*wita/i, '').trim()
+  if (!isTime(closeClean)) return true
+  const closeMin = toMinutes(closeClean)
+  return nowMin < closeMin
+}
 
 const MARQ = [
   'Karya lokal Samarinda',
@@ -123,6 +143,7 @@ export default function Home() {
   const hideJoin = profile?.role === 'mitra' || profile?.role === 'owner'
   const [store, setStore] = useState<StoreWithMaps | null>(null)
   const [loadedStore, setLoadedStore] = useState(false)
+  const [nowMin, setNowMin] = useState<number>(() => witaMinutesNow())
   const [schedules, setSchedules] = useState<ScheduleWithMaps[]>([])
   const [products, setProducts] = useState<Product[]>([])
   const [q, setQ] = useState('')
@@ -132,6 +153,11 @@ export default function Home() {
   const [photo, setPhoto] = useState(0)
   const touchX = useRef<number | null>(null)
   useEffect(() => setPhoto(0), [detail?.id])
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMin(witaMinutesNow()), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
 
   const toast = useToast()
   const [ready, setReady] = useState(false)
@@ -153,6 +179,7 @@ export default function Home() {
       )
       if (error) throw error
       setStore(data as StoreWithMaps | null)
+      setNowMin(witaMinutesNow())
       ok('store')
     } catch (e) {
       fail('store', e)
@@ -258,7 +285,8 @@ export default function Home() {
       ),
     [products, q, cat]
   )
-  const open = !!store?.is_open_today
+  const open = isStoreOpenNow(store, nowMin)
+  const passedClose = !!store?.is_open_today && !open
   const statusText = !loadedStore
     ? 'Memuat…'
     : errs.store && !store
@@ -266,6 +294,8 @@ export default function Home() {
       : open
         ? 'Buka Hari Ini'
         : 'Tutup Hari Ini'
+  const noteText =
+    store?.operational_note || (passedClose ? 'Sudah melewati jam tutup operasional.' : null)
   const hours = store
     ? `${store.open_time.replace(/\s*wita/i, '')} – ${store.close_time.replace(/\s*wita/i, '')} WITA`
     : '—'
@@ -360,7 +390,7 @@ export default function Home() {
               </span>
               <div className="status-copy">
                 <strong>{hours}</strong>
-                {store?.operational_note && <div className="by">{store.operational_note}</div>}
+                {noteText && <div className="by">{noteText}</div>}
               </div>
             </div>
             <a className="status-map" href={MAPS_URL} target="_blank" rel="noopener noreferrer">

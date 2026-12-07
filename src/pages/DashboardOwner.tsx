@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle, ArrowRight, Boxes, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck,
-  Clock, Images, LayoutDashboard, Link2, MapPin, Package, Phone, Plus, Search, Store, Trash2, Users, X, XCircle,
+  Clock, Images, LayoutDashboard, Link2, MapPin, Package, Phone, Plus, Search, Store, Trash2, Users, Wallet, X, XCircle,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { CARD_BG, productArt } from '../lib/art'
 import { galleryOf, rupiah, type Product, type Schedule, type StoreSettings } from '../lib/types'
+import { DEFAULT_CFG, pricingOf, sellPrice, validatePrice, type PriceInput, type PricedProduct, type PricingCfg } from '../lib/pricing'
 import { Badge, Modal, ProductModal } from '../components/dash'
 import ProductImage from '../components/ProductImage'
 import MitraVerification, { type Mitra } from './MitraVerification'
@@ -17,6 +18,7 @@ import { useAuth } from '../lib/auth'
 import { UserError, errMsg, isSessionError, isTime, safeUrl, toMinutes, waDigits, withTimeout } from '../lib/errors'
 import './mitra-dashboard.css'
 import './owner-dashboard.css'
+import './pricing.css'
 
 /** Ambil path file di bucket dari URL publik Supabase Storage. */
 const storagePathOf = (url: string, bucket = 'product-images') => {
@@ -38,10 +40,11 @@ const TABS = [
 type Res = { error: { message: string } | null; data?: unknown }
 type Run = (q: PromiseLike<Res>, ok?: string) => Promise<boolean>
 type Tone = 'y' | 'g' | 'r'
+type Decision = 'approved' | 'rejected' | 'price'
 
 const cleanTime = (t: string) => t.replace(/\s*wita/i, '').trim()
 const CUR = {
-  pending: { label: 'Menunggu', tone: 'y' as Tone, Icon: Clock, title: 'Menunggu keputusanmu', note: 'Setujui agar produk tayang di katalog, atau tolak jika belum layak.' },
+  pending: { label: 'Menunggu', tone: 'y' as Tone, Icon: Clock, title: 'Menunggu keputusanmu', note: 'Cek harga dan margin, lalu setujui agar tayang di katalog, atau tolak jika belum layak.' },
   approved: { label: 'Disetujui', tone: 'g' as Tone, Icon: CheckCircle2, title: 'Sudah tayang', note: 'Produk ini tampil di katalog diTuju dan bisa dilihat pembeli.' },
   rejected: { label: 'Ditolak', tone: 'r' as Tone, Icon: XCircle, title: 'Tidak ditayangkan', note: 'Produk ini ditolak dan tidak tampil di katalog.' },
 }
@@ -62,9 +65,10 @@ const defaultHoursByDay = (dayIndex: number) => {
 export default function DashboardOwner() {
   const [tab, setTab] = useState(0)
   const [mitras, setMitras] = useState<Mitra[]>([])
-  const [products, setProducts] = useState<Product[]>([])
+  const [products, setProducts] = useState<PricedProduct[]>([])
   const [store, setStore] = useState<StoreWithMaps | null>(null)
   const [schedules, setSchedules] = useState<ScheduleWithMaps[]>([])
+  const [cfg, setCfg] = useState<PricingCfg>(DEFAULT_CFG)
   const toast = useToast()
   const { signOut, profile } = useAuth()
   const [ready, setReady] = useState(false)
@@ -79,21 +83,24 @@ export default function DashboardOwner() {
 
   const load = useCallback(async () => {
     try {
-      const [u, p, s, sc] = await withTimeout(
+      const [u, p, s, sc, ps] = await withTimeout(
         Promise.all([
           supabase.from('users').select('*').eq('role', 'mitra').order('created_at', { ascending: false }),
-          supabase.from('products').select('*, users(brand_name)').order('created_at', { ascending: false }),
+          supabase.from('products').select('*, users(brand_name), product_pricing(mitra_price, markup_type, markup_value)').order('created_at', { ascending: false }),
           supabase.from('store_settings').select('*').limit(1).maybeSingle(),
           supabase.from('popup_schedules').select('*, popup_items(allocated_qty, products(name))').order('event_date', { ascending: false }),
+          supabase.from('pricing_settings').select('*').limit(1).maybeSingle(),
         ]),
         25000
       )
       const bad = [u, p, s, sc].find(r => r.error)
       if (bad?.error) throw bad.error
       setMitras((u.data as Mitra[]) || [])
-      setProducts((p.data as Product[]) || [])
+      setProducts((p.data as PricedProduct[]) || [])
       setStore(s.data as StoreWithMaps | null)
       setSchedules((sc.data as ScheduleWithMaps[]) || [])
+      const c = ps.data as { default_markup_percent: number; round_step: number } | null
+      if (!ps.error && c) setCfg({ default_markup_percent: Number(c.default_markup_percent), round_step: Number(c.round_step) || 500 })
       setLoadErr(null)
       loaded.current = true
     } catch (e) {
@@ -139,13 +146,23 @@ export default function DashboardOwner() {
   const brand = (p: Product) => (p.mitra_id ? p.users?.brand_name || 'Mitra' : 'Original diTuju')
   const detail = useMemo(() => products.find(p => p.id === detailId) || null, [products, detailId])
   const closeDetail = useCallback(() => setDetailId(null), [])
+  const profit = products.reduce((a, p) => {
+    const pr = pricingOf(p)
+    return pr ? a + p.sold_count * (p.price - pr.mitra_price) : a
+  }, 0)
 
-  const curate = (p: Product, status: 'approved' | 'rejected') =>
+  const decide = (p: Product, decision: Decision, pr?: PriceInput) =>
     run(
-      supabase.from('products').update({ curation_status: status }).eq('id', p.id).eq('curation_status', 'pending').select('id'),
-      status === 'approved' ? 'Produk disetujui.' : 'Produk ditolak.'
+      supabase.rpc('dt_curate_product', {
+        p_id: String(p.id),
+        p_decision: decision,
+        p_markup_type: pr?.type ?? null,
+        p_markup_value: pr?.value ?? null,
+        p_mitra_price: pr?.mitra ?? null,
+      }),
+      decision === 'approved' ? 'Produk disetujui.' : decision === 'rejected' ? 'Produk ditolak.' : 'Harga produk diperbarui.'
     )
-  const reject = (p: Product) => (window.confirm(`Tolak produk "${p.name}"?`) ? curate(p, 'rejected') : Promise.resolve(false))
+  const reject = (p: Product) => (window.confirm(`Tolak produk "${p.name}"?`) ? decide(p, 'rejected') : Promise.resolve(false))
 
   const first = (profile?.full_name || '').split(' ')[0] || 'Owner'
   const todo = pendingMitra.length + pending.length
@@ -209,9 +226,35 @@ export default function DashboardOwner() {
         {ready && !blocked && tab === 0 && (
           <>
             <div className="mp-stats">
-              <div className="mp-stat"><i><Users /></i><div><b>{mitras.filter(m => m.verification_status === 'approved').length}</b><span>Mitra aktif</span></div></div>
-              <div className="mp-stat"><i><Package /></i><div><b>{live.length}</b><span>Produk tayang</span></div></div>
-              <div className="mp-stat"><i><ClipboardCheck /></i><div><b>{pending.length}</b><span>Kurasi pending</span></div></div>
+              <div className="mp-stat">
+                <i><Users /></i>
+                <div className="od-stat-col">
+                  <b>{mitras.filter(m => m.verification_status === 'approved').length}</b>
+                  <span>Mitra aktif</span>
+                </div>
+              </div>
+              <div className="mp-stat">
+                <i><Package /></i>
+                <div className="od-stat-col">
+                  <b>{live.length}</b>
+                  <span>Produk tayang</span>
+                </div>
+              </div>
+              <div className="mp-stat">
+                <i><ClipboardCheck /></i>
+                <div className="od-stat-col">
+                  <b>{pending.length}</b>
+                  <span>Kurasi pending</span>
+                </div>
+              </div>
+              <div className="mp-stat">
+                <i><Wallet /></i>
+                <div className="od-stat-col">
+                  <b className="od-profit-val" style={{ fontSize: profit >= 1_000_000 ? 16 : 18 }}>{rupiah(profit)}</b>
+                  <span>Laba konsinyasi (≈)</span>
+                  <small>dari produk mitra</small>
+                </div>
+              </div>
             </div>
 
             <div className="od-todo">
@@ -226,7 +269,7 @@ export default function DashboardOwner() {
                 <button className="mp-btn soft" onClick={() => setTab(3)}>Ke Inventaris <ArrowRight aria-hidden="true" /></button>
               </div>
               {critical.length === 0 ? (
-                <p className="od-empty-sm">🎉 Semua stok aman, gak ada produk dengan stok ≤ 3.</p>
+                <p className="od-empty-sm">Semua stok aman, tidak ada produk dengan stok ≤ 3.</p>
               ) : (
                 critical.slice(0, 3).map(p => (
                   <div className="od-mini" key={p.id}>
@@ -235,10 +278,12 @@ export default function DashboardOwner() {
                     </button>
                     <div className="od-info">
                       <button className="od-name" onClick={() => setDetailId(p.id)}>{p.name}</button>
-                      <span className="muted">{brand(p)}</span>
+                      <span className="muted od-brand">{brand(p)}</span>
                     </div>
-                    <span className="od-stock low">Sisa {p.stock}</span>
-                    <button className="mp-btn soft" onClick={() => setTab(3)}>Ke Inventaris <ArrowRight aria-hidden="true" /></button>
+                    <div className="od-mini-end">
+                      <span className="od-stock low">Sisa {p.stock}</span>
+                      <button className="mp-btn soft od-mini-btn" onClick={() => setTab(3)}>Ke Inventaris <ArrowRight aria-hidden="true" /></button>
+                    </div>
                   </div>
                 ))
               )}
@@ -250,15 +295,17 @@ export default function DashboardOwner() {
                 <button className="mp-btn soft" onClick={() => setTab(1)}>Lihat semua <ArrowRight aria-hidden="true" /></button>
               </div>
               {pendingMitra.length === 0 ? (
-                <p className="od-empty-sm">🤝 Gak ada antrean verifikasi mitra saat ini.</p>
+                <p className="od-empty-sm">Tidak ada antrean verifikasi mitra saat ini.</p>
               ) : (
                 pendingMitra.slice(0, 3).map(m => (
                   <div className="od-mini" key={m.id}>
                     <div className="od-info">
                       <b className="od-name">{m.brand_name || m.full_name}</b>
-                      <span className="muted">{m.full_name}</span>
+                      <span className="muted od-brand">{m.full_name}</span>
                     </div>
-                    <button className="mp-btn soft" onClick={() => setTab(1)}>Verifikasi <ArrowRight aria-hidden="true" /></button>
+                    <div className="od-mini-end">
+                      <button className="mp-btn soft od-mini-btn" onClick={() => setTab(1)}>Verifikasi <ArrowRight aria-hidden="true" /></button>
+                    </div>
                   </div>
                 ))
               )}
@@ -270,7 +317,7 @@ export default function DashboardOwner() {
                 <button className="mp-btn soft" onClick={() => setTab(2)}>Lihat semua <ArrowRight aria-hidden="true" /></button>
               </div>
               {pending.length === 0 ? (
-                <p className="od-empty-sm">✅ Gak ada antrean kurasi produk saat ini.</p>
+                <p className="od-empty-sm">Tidak ada antrean kurasi produk saat ini.</p>
               ) : (
                 pending.slice(0, 3).map(p => (
                   <div className="od-mini" key={p.id}>
@@ -279,9 +326,11 @@ export default function DashboardOwner() {
                     </button>
                     <div className="od-info">
                       <button className="od-name" onClick={() => setDetailId(p.id)}>{p.name}</button>
-                      <span className="muted">{brand(p)} · {rupiah(p.price)}</span>
+                      <span className="muted od-brand">{brand(p)} · {rupiah(p.price)}</span>
                     </div>
-                    <button className="mp-btn soft" onClick={() => setTab(2)}>Kurasi <ArrowRight aria-hidden="true" /></button>
+                    <div className="od-mini-end">
+                      <button className="mp-btn soft od-mini-btn" onClick={() => setTab(2)}>Kurasi <ArrowRight aria-hidden="true" /></button>
+                    </div>
                   </div>
                 ))
               )}
@@ -294,7 +343,8 @@ export default function DashboardOwner() {
         {ready && !blocked && tab === 2 && (
           <section className="mp-panel">
             <div className="mp-ph"><h2>Kurasi Produk<small>{pending.length > 0 ? `${pending.length} menunggu` : ''}</small></h2></div>
-            <p className="od-sub">Klik produk untuk melihat semua foto dan detailnya sebelum memutuskan.</p>
+            <MarginCard key={cfg.default_markup_percent} cfg={cfg} run={run} />
+            <p className="od-sub">Klik produk untuk melihat foto dan mengatur harga sebelum memutuskan.</p>
             <div className="mp-grid">
               {pending.length === 0 && (
                 <div className="mp-empty"><div className="em" aria-hidden="true">✅</div><h3>Tidak ada antrean kurasi</h3><p>Semua produk yang diajukan sudah diputuskan.</p></div>
@@ -302,6 +352,7 @@ export default function DashboardOwner() {
               {pending.map(p => {
                 const i = products.indexOf(p)
                 const n = galleryOf(p).length
+                const pr = pricingOf(p)
                 return (
                   <article className="mp-card od-card" key={p.id}>
                     <button className="od-open" onClick={() => setDetailId(p.id)} aria-label={`Lihat detail ${p.name}`}>
@@ -313,12 +364,13 @@ export default function DashboardOwner() {
                       <div className="mp-body">
                         <h3>{p.name}</h3>
                         <span className="cat">{brand(p)} · {p.category}</span>
-                        <span className="price">{rupiah(p.price)}</span>
+                        <span className="price">{rupiah(p.price)}<small className="pr-tag">harga toko</small></span>
+                        {pr && <span className="pr-sub">Mitra terima {rupiah(pr.mitra_price)} · untung +{rupiah(p.price - pr.mitra_price)}</span>}
                         <div className="mp-meta"><span>Stok {p.stock}</span></div>
                       </div>
                     </button>
                     <div className="od-acts">
-                      <button className="mp-btn wa" onClick={() => curate(p, 'approved')}><Check aria-hidden="true" /> Setujui</button>
+                      <button className="mp-btn wa" onClick={() => decide(p, 'approved')}><Check aria-hidden="true" /> Setujui</button>
                       <button className="mp-btn" onClick={() => reject(p)}><X aria-hidden="true" /> Tolak</button>
                     </div>
                   </article>
@@ -339,9 +391,10 @@ export default function DashboardOwner() {
           p={detail}
           index={products.indexOf(detail)}
           brand={brand(detail)}
+          step={cfg.round_step}
           onClose={closeDetail}
-          onApprove={async () => { if (await curate(detail, 'approved')) closeDetail() }}
-          onReject={async () => { if (await reject(detail)) closeDetail() }}
+          onDecide={(d, pr) => decide(detail, d, pr)}
+          onReject={() => reject(detail)}
         />
       )}
     </div>
@@ -360,12 +413,41 @@ function Todo({ tone, Icon, n, title, cta, onClick }: { tone: 'y' | 'r'; Icon: t
   )
 }
 
-function OwnerProductDetail({ p, index, brand, onClose, onApprove, onReject }: {
-  p: Product; index: number; brand: string; onClose: () => void; onApprove: () => Promise<void>; onReject: () => Promise<void>
+/** Margin default untuk produk baru yang diajukan mitra. */
+function MarginCard({ cfg, run }: { cfg: PricingCfg; run: Run }) {
+  const [v, setV] = useState(String(cfg.default_markup_percent))
+  const n = Number(v)
+  const bad = v === '' || !Number.isFinite(n) || n < 0 || n > 200
+  const same = !bad && n === cfg.default_markup_percent
+  return (
+    <div className="pr-cfg">
+      <div>
+        <b>Margin default konsinyasi</b>
+        <span className="d">Otomatis ditambahkan ke harga mitra saat produk baru diajukan. Kamu tetap bisa mengubahnya per produk.</span>
+      </div>
+      <div className="pr-cfg-in">
+        <input className={`in sm${bad ? ' bad' : ''}`} type="number" min={0} max={200} step={0.5} value={v} onChange={e => setV(e.target.value)} aria-label="Margin default dalam persen" aria-invalid={bad} />
+        <em>%</em>
+        <button className="mp-btn" disabled={bad || same} onClick={() => run(supabase.rpc('dt_set_default_markup', { p_percent: n }), 'Margin default disimpan.')}>Simpan</button>
+      </div>
+      <p className="pr-eg">
+        {bad ? 'Isi angka 0 – 200.' : `Contoh: mitra Rp 20.000 → harga di toko ${rupiah(sellPrice(20000, 'percent', n, cfg.round_step))} (dibulatkan ke atas ke kelipatan ${rupiah(cfg.round_step)}).`}
+      </p>
+    </div>
+  )
+}
+
+function OwnerProductDetail({ p, index, brand, step, onClose, onDecide, onReject }: {
+  p: PricedProduct; index: number; brand: string; step: number; onClose: () => void
+  onDecide: (d: Decision, pr?: PriceInput) => Promise<boolean>; onReject: () => Promise<boolean>
 }) {
   const gal = galleryOf(p)
+  const pr = pricingOf(p)
   const [cur, setCur] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [mitra, setMitra] = useState(String(pr?.mitra_price ?? ''))
+  const [type, setType] = useState<'percent' | 'fixed'>(pr?.markup_type ?? 'percent')
+  const [val, setVal] = useState(String(pr?.markup_value ?? 0))
   const closeRef = useRef<HTMLButtonElement>(null)
   const touchX = useRef<number | null>(null)
   const c = CUR[p.curation_status]
@@ -376,6 +458,7 @@ function OwnerProductDetail({ p, index, brand, onClose, onApprove, onReject }: {
     closeRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
+      else if (e.target instanceof HTMLInputElement) return
       else if (e.key === 'ArrowRight') go(1)
       else if (e.key === 'ArrowLeft') go(-1)
     }
@@ -385,13 +468,33 @@ function OwnerProductDetail({ p, index, brand, onClose, onApprove, onReject }: {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
   }, [onClose, go])
 
+  const mpN = Number(mitra), valN = Number(val)
+  const err = pr ? validatePrice(mpN, type, valN) : ''
+  const sell = pr && !err ? sellPrice(mpN, type, valN, step) : p.price
+  const gain = sell - (pr ? mpN : 0)
+  const gainPct = pr && mpN > 0 ? Math.round((gain / mpN) * 1000) / 10 : 0
+  const changed = !!pr && (mpN !== pr.mitra_price || type !== pr.markup_type || valN !== pr.markup_value)
+  const input: PriceInput | undefined = pr && !err ? { type, value: valN, mitra: mpN } : undefined
+
   const created = fmtDate(createdOf(p))
-  const act = async (fn: () => Promise<void>) => { setBusy(true); await fn(); setBusy(false) }
+  const act = async (fn: () => Promise<boolean>, closeAfter: boolean) => {
+    setBusy(true)
+    const ok = await fn()
+    setBusy(false)
+    if (ok && closeAfter) onClose()
+  }
   const ix = Math.max(index, 0)
 
   return (
     <div className="mp-back" onClick={onClose}>
-      <div className="mp-dlg" role="dialog" aria-modal="true" aria-label={p.name} onClick={e => e.stopPropagation()}>
+      <div
+        className="mp-dlg"
+        role="dialog"
+        aria-modal="true"
+        aria-label={p.name}
+        onClick={e => e.stopPropagation()}
+        style={{ maxHeight: '94vh', overflowY: 'visible' }}
+      >
         <button ref={closeRef} className="mp-x" onClick={onClose} aria-label="Tutup"><X /></button>
 
         <div className="mp-gal" style={{ background: CARD_BG[ix % 6] }}
@@ -413,11 +516,45 @@ function OwnerProductDetail({ p, index, brand, onClose, onApprove, onReject }: {
           )}
         </div>
 
-        <div className="mp-info">
-          <h2>{p.name}</h2>
-          <p className="price">{rupiah(p.price)}</p>
-          <div className={`mp-state ${c.tone}`}><c.Icon aria-hidden="true" /><div><b>{c.title}</b>{c.note}</div></div>
-          <dl className="mp-spec">
+        <div className="mp-info" style={{ overflowY: 'visible', maxHeight: 'none', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <h2 style={{ margin: 0, fontSize: 20 }}>{p.name}</h2>
+            <p className="price" style={{ margin: 0 }}>{rupiah(p.price)}<small className="pr-tag">harga di toko</small></p>
+          </div>
+          <div className={`mp-state ${c.tone}`} style={{ margin: 0, padding: '8px 12px', fontSize: 12 }}>
+            <c.Icon aria-hidden="true" />
+            <div><b>{c.title}</b> — {c.note}</div>
+          </div>
+
+          {pr && (
+            <div className="pr-box" style={{ margin: 0, padding: '10px 12px' }}>
+              <h4 style={{ margin: '0 0 8px', fontSize: 13 }}>Harga konsinyasi</h4>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'end' }}>
+                <label className="pr-f" style={{ margin: 0 }}>Harga dari mitra (Rp)
+                  <input className={`in${err && !(mpN >= 500 && mpN <= 100_000_000) ? ' bad' : ''}`} type="number" inputMode="numeric" min={500} step={500} placeholder="11000" value={mitra} onChange={e => setMitra(e.target.value)} />
+                </label>
+                <div className="pr-f" style={{ margin: 0 }}>
+                  <span>Margin diTuju</span>
+                  <div className="pr-row">
+                    <div className="pr-seg" role="group" aria-label="Jenis margin">
+                      <button type="button" aria-pressed={type === 'percent'} onClick={() => setType('percent')}>%</button>
+                      <button type="button" aria-pressed={type === 'fixed'} onClick={() => setType('fixed')}>Rp</button>
+                    </div>
+                    <input className="in" type="number" inputMode="decimal" min={0} step={type === 'percent' ? 0.5 : 500} value={val} onChange={e => setVal(e.target.value)} aria-label="Nilai margin" />
+                  </div>
+                </div>
+              </div>
+              <dl className="pr-sum" style={{ margin: '8px 0 0' }}>
+                <div><dt>Mitra terima</dt><dd>{Number.isFinite(mpN) ? rupiah(mpN) : '—'}</dd></div>
+                <div className="gain"><dt>Untung diTuju</dt><dd>{err ? '—' : <>+{rupiah(gain)} <small>({gainPct}%)</small></>}</dd></div>
+                <div className="big"><dt>Harga di toko</dt><dd>{err ? '—' : rupiah(sell)}</dd></div>
+              </dl>
+              {err && <span className="ferr" role="alert">{err}</span>}
+              {!err && <p className="muted" style={{ margin: '6px 0 0', fontSize: 11 }}>Kelipatan {rupiah(step)} · dihitung ulang oleh server saat disimpan.</p>}
+            </div>
+          )}
+
+          <dl className="mp-spec" style={{ margin: 0, fontSize: 12.5 }}>
             <dt>Dibuat oleh</dt><dd>{brand}</dd>
             <dt>Kategori</dt><dd>{p.category}</dd>
             <dt>Stok</dt><dd className={low || (p.curation_status === 'approved' && p.stock <= 0) ? 'low' : ''}>{p.stock <= 0 ? 'Habis' : low ? `${p.stock} (hampir habis)` : `${p.stock} pcs`}</dd>
@@ -425,12 +562,15 @@ function OwnerProductDetail({ p, index, brand, onClose, onApprove, onReject }: {
             {(p.badges || []).length > 0 && (<><dt>Label</dt><dd>{(p.badges || []).join(', ')}</dd></>)}
             {created && (<><dt>Diajukan</dt><dd>{created}</dd></>)}
           </dl>
-          <div className="mp-acts">
+          <div className="mp-acts" style={{ marginTop: 2 }}>
             {p.curation_status === 'pending' && (
               <>
-                <button className="mp-btn wa" disabled={busy} onClick={() => act(onApprove)}><Check aria-hidden="true" /> Setujui</button>
-                <button className="mp-btn" disabled={busy} onClick={() => act(onReject)}><X aria-hidden="true" /> Tolak</button>
+                <button className="mp-btn wa" disabled={busy || (!!pr && !!err)} onClick={() => act(() => onDecide('approved', input), true)}><Check aria-hidden="true" /> Setujui{changed ? ' dengan harga ini' : ''}</button>
+                <button className="mp-btn" disabled={busy} onClick={() => act(onReject, true)}><X aria-hidden="true" /> Tolak</button>
               </>
+            )}
+            {p.curation_status !== 'pending' && pr && (
+              <button className="mp-btn" disabled={busy || !changed || !!err} onClick={() => act(() => onDecide('price', input), false)}>Simpan harga</button>
             )}
             {p.curation_status === 'approved' && <a className="mp-btn soft" href="/#katalog">Lihat di toko</a>}
             <button className="mp-btn soft" onClick={onClose}>Tutup</button>
@@ -452,7 +592,7 @@ const STOCKS = [
   { key: 'empty', label: 'Habis (0)' },
 ] as const
 
-function Inventory({ live, brand, run, onAdd, onOpen }: { live: Product[]; brand: (p: Product) => string; run: Run; onAdd: () => void; onOpen: (p: Product) => void }) {
+function Inventory({ live, brand, run, onAdd, onOpen }: { live: PricedProduct[]; brand: (p: Product) => string; run: Run; onAdd: () => void; onOpen: (p: Product) => void }) {
   const [search, setSearch] = useState('')
   const [origin, setOrigin] = useState<'all' | 'original' | 'mitra'>('all')
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'empty'>('all')
@@ -466,7 +606,6 @@ function Inventory({ live, brand, run, onAdd, onOpen }: { live: Product[]; brand
     setDeleting(true)
     const ok = await run(supabase.from('products').delete().eq('id', del.id).select('id'), `Produk "${del.name}" dihapus.`)
     if (ok) {
-      // bersihkan foto di storage (gagal pun tidak masalah, produknya sudah terhapus)
       const paths = [...new Set(galleryOf(del).map(u => storagePathOf(u)).filter((x): x is string => !!x))]
       if (paths.length) supabase.storage.from('product-images').remove(paths).then(() => {}, () => {})
       setDel(null)
@@ -519,6 +658,7 @@ function Inventory({ live, brand, run, onAdd, onOpen }: { live: Product[]; brand
           const validRestock = Number.isInteger(qtyRestock) && qtyRestock >= 1 && p.stock + qtyRestock <= 100000
           const restockBad = restockRaw !== '' && !validRestock
           const hasNew = (p.badges || []).includes('New')
+          const pr = pricingOf(p)
 
           return (
             <article className="od-item" key={p.id}>
@@ -527,7 +667,9 @@ function Inventory({ live, brand, run, onAdd, onOpen }: { live: Product[]; brand
               </button>
               <div className="od-info">
                 <button className="od-name" onClick={() => onOpen(p)}>{p.name}</button>
-                <span className="muted">{brand(p)} · {rupiah(p.price)} · terjual {p.sold_count}</span>
+                <span className="muted">
+                  {brand(p)} · toko {rupiah(p.price)}{pr ? ` · mitra ${rupiah(pr.mitra_price)}` : ''} · terjual {p.sold_count}
+                </span>
               </div>
               <span className={`od-stock${p.stock <= 3 ? ' low' : ''}`}>Stok {p.stock}{p.stock <= 3 ? ' ⚠' : ''}</span>
 

@@ -1,0 +1,34 @@
+/* ===== Harga konsinyasi (dipakai Dashboard Owner & Mitra) ===== */
+.dash .mp-note.info{background:#EAF4FF;box-shadow:inset 0 0 0 2px #BFE0FF;color:#1F3F66}
+.dash .mp-note.info>svg{color:#2F6DB5}
+.dash .pr-tag{display:inline-block;margin-left:8px;font:600 11px 'Plus Jakarta Sans',sans-serif;color:var(--muted);letter-spacing:0}
+.dash .pr-sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+
+/* Editor harga (popup owner) */
+.dash .pr-box{padding:16px;border-radius:24px 20px 26px 20px;background:linear-gradient(135deg,#FFF9E6,#FFF);box-shadow:inset 0 0 0 2px #FBE19A}
+.dash .pr-box h4{margin:0 0 12px;font:700 15px 'Space Grotesk','Plus Jakarta Sans',sans-serif}
+.dash .pr-f{display:block;font-weight:700;font-size:12.5px;margin-bottom:12px}
+.dash .pr-f>span{display:block;margin-bottom:5px}
+.dash .pr-f .in{margin-top:5px;font-weight:400}
+.dash .pr-row{display:flex;gap:8px;align-items:stretch}
+.dash .pr-row .in{margin-top:0;flex:1;min-width:0}
+.dash .pr-seg{display:inline-flex;flex:none;padding:3px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 2px #EFE3F3}
+.dash .pr-seg button{border:0;cursor:pointer;font:700 13px 'Plus Jakarta Sans';min-width:44px;padding:0 12px;border-radius:99px;background:transparent;color:var(--ink);transition:background-color .16s ease}
+.dash .pr-seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.dash .pr-sum{display:grid;gap:6px;margin:4px 0 0;padding:12px 14px;border-radius:18px;background:#fff;box-shadow:0 2px 8px rgba(120,70,90,.08)}
+.dash .pr-sum div{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13.5px}
+.dash .pr-sum dt{color:var(--muted)}
+.dash .pr-sum dd{margin:0;font-weight:700}
+.dash .pr-sum dd small{font-weight:600;color:var(--muted)}
+.dash .pr-sum .big{padding-top:8px;margin-top:2px;border-top:1.5px dashed var(--kraft)}
+.dash .pr-sum .big dd{font:700 20px 'Space Grotesk','Plus Jakarta Sans',sans-serif;color:var(--red);letter-spacing:-.02em}
+.dash .pr-sum .gain dd{color:#0F5E36}
+
+/* Margin default (tab Kurasi) */
+.dash .pr-cfg{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 18px;margin-bottom:16px;border-radius:24px 20px 26px 20px;background:linear-gradient(135deg,#FFF6D6,#FFF1F4);box-shadow:inset 0 0 0 2px #FBE19A}
+.dash .pr-cfg b{display:block;font:700 15px 'Space Grotesk','Plus Jakarta Sans',sans-serif}
+.dash .pr-cfg span.d{display:block;font-size:12.5px;color:var(--muted);max-width:52ch}
+.dash .pr-cfg-in{display:flex;align-items:center;gap:8px}
+.dash .pr-cfg-in .in{width:84px;text-align:center}
+.dash .pr-cfg-in em{font-style:normal;font-weight:700}
+.dash .pr-eg{flex-basis:100%;margin:0;font-size:12.5px;color:var(--muted)}
